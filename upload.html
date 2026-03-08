@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniFind - Téléversez votre média</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-main {
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.88)),
+                        url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1600');
+            background-size: cover;
+            background-position: center;
+        }
+        .glass-panel {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(168,85,247,0.2);
+        }
+        .drop-zone {
+            border: 2px dashed rgba(168,85,247,0.4);
+            transition: all 0.3s;
+        }
+        .drop-zone.dragging {
+            border-color: #a855f7;
+            background: rgba(168,85,247,0.08);
+        }
+        .drop-zone.has-file {
+            border-color: rgba(34,197,94,0.5);
+            background: rgba(34,197,94,0.04);
+        }
+        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+        .animate-spin-slow { animation: spin-slow 3s linear infinite; }
+        .text-gradient {
+            background: linear-gradient(to right, #a855f7, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #preview-img { max-height: 200px; object-fit: contain; }
+    </style>
+</head>
+<body class="bg-black text-white antialiased min-h-screen bg-main">
+
+    <nav class="flex justify-between items-center px-8 py-6 w-full">
+        <a href="index.html" class="flex items-center gap-2 text-2xl font-bold">
+            <span class="bg-purple-600 p-1 rounded-lg">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 19h20L12 2z"/></svg>
+            </span>
+            <span>AniFind</span>
+        </a>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex gap-8 text-sm font-medium text-gray-400">
+                <a href="history.html" class="hover:text-white transition">Historique</a>
+                <a href="propos.html" class="hover:text-white transition">À propos</a>
+            </div>
+            <div id="nav-auth"></div>
+        </div>
+    </nav>
+
+    <main class="flex flex-col items-center justify-center px-4 py-12">
+        <div class="text-center mb-10">
+            <h1 class="text-3xl md:text-5xl font-bold mb-4">
+                Téléversez une <span class="text-purple-400">image</span> ou une <span class="text-purple-400">vidéo</span>
+            </h1>
+            <p class="text-gray-400">Téléversez une capture d'écran ou collez une URL pour identifier l'animé.</p>
+        </div>
+
+        <div class="glass-panel w-full max-w-4xl rounded-3xl p-8 md:p-12">
+
+            <!-- Zone de dépôt -->
+            <div id="drop-zone" class="drop-zone rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-purple-500/5">
+                <input type="file" id="file-input" accept="image/*,video/*" class="hidden">
+
+                <div id="drop-content">
+                    <div class="w-12 h-12 bg-purple-600/20 rounded-lg flex items-center justify-center mb-4 mx-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                    </div>
+                    <p class="text-gray-300 text-lg">Déposez une image ici ou <span class="text-purple-400 font-semibold underline">cliquez pour télécharger</span></p>
+                    <p class="text-gray-500 text-sm mt-2">JPG, PNG, GIF, WEBP · Max 10 Mo</p>
+                    <button onclick="document.getElementById('file-input').click()" class="mt-6 bg-purple-800 hover:bg-purple-700 px-6 py-2 rounded-lg font-medium transition" type="button">
+                        Choisir un fichier
+                    </button>
+                </div>
+
+                <!-- Prévisualisation -->
+                <div id="preview-content" class="hidden flex-col items-center gap-4 w-full">
+                    <img id="preview-img" src="" alt="Prévisualisation" class="rounded-xl mx-auto">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <p id="file-name" class="text-green-400 font-medium"></p>
+                    </div>
+                    <button onclick="resetFile()" class="text-xs text-gray-500 hover:text-red-400 transition underline" type="button">Changer de fichier</button>
+                </div>
+            </div>
+
+            <!-- Séparateur -->
+            <div class="relative my-10 flex items-center justify-center">
+                <div class="border-t border-gray-700 w-full"></div>
+                <span class="absolute bg-black/50 backdrop-blur-sm px-4 text-sm text-gray-500 uppercase tracking-widest">Ou collez une URL</span>
+            </div>
+
+            <!-- URL -->
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="url-input" placeholder="https://example.com/anime-screenshot.jpg"
+                    class="flex-1 bg-white/5 border border-gray-700 rounded-xl px-6 py-4 focus:outline-none focus:border-purple-500 transition text-sm">
+                <button onclick="startAnalysis()" id="scan-btn"
+                    class="bg-gradient-to-r from-purple-700 to-indigo-700 px-8 py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition min-w-[140px]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    Scanner
+                </button>
+            </div>
+
+            <div class="text-center text-xs text-gray-500 space-y-1">
+                <p>Formats: .jpg, .png, .gif, .webp · Max: 10 Mo</p>
+                <p class="text-purple-400/60">Ne téléversez pas de contenu sous copyright.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loader -->
+    <div id="loader-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 backdrop-blur-md hidden">
+        <div class="relative w-24 h-24 mb-8">
+            <div class="absolute inset-0 border-4 border-purple-500/20 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-t-purple-500 rounded-full animate-spin"></div>
+            <div class="absolute inset-4 border-2 border-b-indigo-400 rounded-full animate-spin-slow"></div>
+        </div>
+        <h2 class="text-2xl font-bold text-gradient animate-pulse">Analyse en cours...</h2>
+        <p class="text-gray-500 mt-2 text-sm">Recherche dans la base de données AniFind</p>
+        <div class="w-64 h-1 bg-white/10 rounded-full mt-8 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-purple-500 rounded-full transition-all duration-500" style="width:0%"></div>
+        </div>
+        <p id="loader-step" class="text-gray-600 text-xs mt-4">Connexion à l'API...</p>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div id="toast-inner" class="px-6 py-3 rounded-xl font-medium text-sm shadow-2xl"></div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // Auth nav
+        const user = JSON.parse(localStorage.getItem('anifind_user') || 'null');
+        const navAuth = document.getElementById('nav-auth');
+        if (user) {
+            navAuth.innerHTML = `<a href="dashbord.html" class="flex items-center gap-2 bg-white/10 border border-white/20 px-4 py-1.5 rounded-full hover:bg-white/20 transition">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}" class="w-6 h-6 rounded-full">
+                <span class="text-sm">${user.username}</span>
+            </a>`;
+        } else {
+            navAuth.innerHTML = `<a href="login.html" class="bg-purple-900/30 border border-purple-500/50 px-5 py-2 rounded-lg text-sm flex items-center gap-2 hover:bg-purple-800/40 transition">Connexion</a>`;
+        }
+
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            const inner = document.getElementById('toast-inner');
+            inner.textContent = message;
+            inner.className = `px-6 py-3 rounded-xl font-medium text-sm shadow-2xl ${type === 'error' ? 'bg-red-600' : 'bg-green-600'}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        // Drag & Drop
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+
+        dropZone.addEventListener('click', (e) => {
+            if (!e.target.closest('button') && !selectedFile) fileInput.click();
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragging');
+        });
+
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragging');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+                showToast('Format non supporté. Utilisez une image ou vidéo.'); return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('Fichier trop lourd. Maximum 10 Mo.'); return;
+            }
+            selectedFile = file;
+            document.getElementById('drop-content').classList.add('hidden');
+            const previewContent = document.getElementById('preview-content');
+            previewContent.classList.remove('hidden');
+            previewContent.classList.add('flex');
+            document.getElementById('file-name').textContent = file.name;
+            dropZone.classList.add('has-file');
+
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('preview-img').src = e.target.result;
+                    document.getElementById('preview-img').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                document.getElementById('preview-img').classList.add('hidden');
+            }
+        }
+
+        function resetFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            document.getElementById('drop-content').classList.remove('hidden');
+            const previewContent = document.getElementById('preview-content');
+            previewContent.classList.add('hidden');
+            previewContent.classList.remove('flex');
+            dropZone.classList.remove('has-file');
+        }
+
+        function setProgress(pct, step) {
+            document.getElementById('progress-bar').style.width = pct + '%';
+            if (step) document.getElementById('loader-step').textContent = step;
+        }
+
+        async function startAnalysis() {
+            const urlInput = document.getElementById('url-input').value.trim();
+
+            if (!selectedFile && !urlInput) {
+                showToast("Veuillez choisir une image ou coller une URL !");
+                return;
+            }
+
+            document.getElementById('loader-overlay').classList.remove('hidden');
+            setProgress(10, 'Préparation de la requête...');
+
+            try {
+                let data;
+
+                // Essayer d'abord le serveur local, puis fallback vers trace.moe direct
+                const useLocalServer = window.location.protocol !== 'file:' && window.location.hostname === 'localhost';
+
+                setProgress(30, 'Envoi de l\'image...');
+
+                if (useLocalServer) {
+                    const formData = new FormData();
+                    if (selectedFile) {
+                        formData.append('image', selectedFile);
+                    } else {
+                        formData.append('url', urlInput);
+                    }
+                    const response = await fetch('/scan', { method: 'POST', body: formData });
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.error || 'Erreur serveur');
+                    }
+                    data = await response.json();
+                } else {
+                    // Accès direct à trace.moe (mode fichier ou hébergement externe)
+                    let response;
+                    if (selectedFile) {
+                        const formData = new FormData();
+                        formData.append('image', selectedFile);
+                        response = await fetch('https://api.trace.moe/search?anilistInfo', {
+                            method: 'POST',
+                            body: formData
+                        });
+                    } else {
+                        response = await fetch(`https://api.trace.moe/search?anilistInfo&url=${encodeURIComponent(urlInput)}`);
+                    }
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.error || 'Erreur API');
+                    }
+                    data = await response.json();
+                }
+
+                setProgress(70, 'Traitement des résultats...');
+
+                if (!data.result || data.result.length === 0) {
+                    throw new Error('Aucun animé trouvé. Essayez une autre image.');
+                }
+
+                const best = data.result[0];
+
+                // Sauvegarder dans l'historique
+                saveToHistory({
+                    title: best.anilist?.title?.english || best.anilist?.title?.romaji || 'Titre inconnu',
+                    titleJp: best.anilist?.title?.native || '',
+                    episode: best.episode,
+                    similarity: Math.round(best.similarity * 100),
+                    timestamp: best.from,
+                    image: best.image,
+                    anilistId: best.anilist?.id,
+                    cover: best.anilist?.coverImage?.large || best.anilist?.coverImage?.medium || '',
+                    searchedAt: new Date().toISOString()
+                });
+
+                setProgress(100, 'Terminé !');
+
+                const resultJson = JSON.stringify(data.result.slice(0, 5));
+                // Stocker dans sessionStorage (évite les limites d'URL)
+                sessionStorage.setItem('anifind_results', resultJson);
+
+                const params = new URLSearchParams({ data: resultJson });
+                // Si l'URL est trop longue, utiliser sessionStorage uniquement
+                const targetUrl = params.toString().length < 8000
+                    ? `results.html?${params.toString()}`
+                    : 'results.html';
+
+                setTimeout(() => {
+                    window.location.href = targetUrl;
+                }, 500);
+
+            } catch (error) {
+                document.getElementById('loader-overlay').classList.add('hidden');
+                showToast(error.message || 'Une erreur est survenue. Réessayez.');
+                console.error(error);
+            }
+        }
+
+        function saveToHistory(entry) {
+            const history = JSON.parse(localStorage.getItem('anifind_history') || '[]');
+            history.unshift(entry);
+            // Garder max 50 entrées
+            localStorage.setItem('anifind_history', JSON.stringify(history.slice(0, 50)));
+        }
+    </script>
+</body>
+</html>

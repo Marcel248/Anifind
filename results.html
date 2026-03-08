@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniFind - Résultats</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-results {
+            background: linear-gradient(rgba(0,0,0,0.78), rgba(0,0,0,0.92)),
+                        url('https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=1600');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+        .glass-panel {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .result-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: transform 0.3s ease, border-color 0.3s;
+        }
+        .result-card:hover { transform: translateY(-4px); border-color: rgba(168,85,247,0.4); }
+        .badge-number {
+            background: rgba(168,85,247,0.25);
+            border: 1px solid rgba(168,85,247,0.5);
+        }
+        @keyframes fadeInUp {
+            from { opacity:0; transform: translateY(20px); }
+            to { opacity:1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeInUp 0.6s ease-out forwards; }
+        .fade-in-delay { animation: fadeInUp 0.6s ease-out 0.2s both; }
+        .preview-video { max-height: 200px; border-radius: 12px; width: 100%; object-fit: cover; }
+    </style>
+</head>
+<body class="bg-black text-white antialiased min-h-screen bg-results">
+
+    <nav class="flex justify-between items-center px-8 py-6 w-full">
+        <a href="index.html" class="flex items-center gap-2 text-2xl font-bold">
+            <span class="bg-purple-600 p-1 rounded-lg">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 19h20L12 2z"/></svg>
+            </span>
+            <span>AniFind</span>
+        </a>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex gap-8 text-sm font-medium text-gray-400">
+                <a href="upload.html" class="hover:text-white transition">Nouvelle recherche</a>
+                <a href="history.html" class="hover:text-white transition">Historique</a>
+                <a href="propos.html" class="hover:text-white transition">À propos</a>
+            </div>
+            <div id="nav-auth"></div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-10">
+
+        <!-- Header résultat principal -->
+        <header class="mb-12 fade-in">
+            <div class="flex items-center gap-3 mb-4">
+                <a href="upload.html" class="text-gray-500 hover:text-gray-300 transition flex items-center gap-1 text-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    Retour
+                </a>
+            </div>
+            <h1 class="text-4xl font-bold mb-6">Résultats de la recherche</h1>
+            <div id="main-badge" class="inline-flex items-center gap-3 bg-purple-900/20 border border-purple-500/30 px-6 py-3 rounded-2xl">
+                <div class="w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
+                <span id="result-title" class="text-xl font-semibold">Analyse en cours...</span>
+                <span id="result-similarity" class="text-sm text-gray-400"></span>
+            </div>
+            <p id="result-subtitle" class="text-gray-400 mt-4 text-base"></p>
+        </header>
+
+        <!-- Résultats -->
+        <div id="results-container" class="glass-panel rounded-3xl p-8 mb-12 fade-in-delay">
+            <div class="flex items-center justify-center py-10">
+                <div class="w-8 h-8 border-2 border-t-purple-500 rounded-full animate-spin"></div>
+            </div>
+        </div>
+
+        <!-- Animes similaires -->
+        <section id="similar-section" class="hidden">
+            <h2 class="text-xl font-bold mb-6">Informations détaillées</h2>
+            <div id="anime-details" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </section>
+
+    </main>
+
+    <script>
+        // Auth nav
+        const user = JSON.parse(localStorage.getItem('anifind_user') || 'null');
+        const navAuth = document.getElementById('nav-auth');
+        if (user) {
+            navAuth.innerHTML = `<a href="dashbord.html" class="flex items-center gap-2 bg-white/10 border border-white/20 px-4 py-1.5 rounded-full hover:bg-white/20 transition">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}" class="w-6 h-6 rounded-full">
+                <span class="text-sm">${user.username}</span>
+            </a>`;
+        } else {
+            navAuth.innerHTML = `<a href="login.html" class="bg-purple-900/30 border border-purple-500/50 px-5 py-2 rounded-lg text-sm hover:bg-purple-800/40 transition">Connexion</a>`;
+        }
+
+        function formatTime(seconds) {
+            if (!seconds && seconds !== 0) return '—';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (h > 0) return `${h}h ${m}m ${s}s`;
+            return `${m}m ${s}s`;
+        }
+
+        function getSimilarityColor(sim) {
+            if (sim >= 90) return 'text-green-400';
+            if (sim >= 75) return 'text-yellow-400';
+            return 'text-orange-400';
+        }
+
+        function getTitle(anilist) {
+            return anilist?.title?.english || anilist?.title?.romaji || anilist?.title?.native || 'Titre inconnu';
+        }
+
+        // Charger les données depuis l'URL ou sessionStorage
+        const params = new URLSearchParams(window.location.search);
+        const rawData = params.get('data') || sessionStorage.getItem('anifind_results');
+
+        if (!rawData) {
+            // Données de démonstration si aucune recherche
+            document.getElementById('result-title').textContent = 'Aucune recherche effectuée';
+            document.getElementById('result-subtitle').textContent = 'Veuillez effectuer une recherche depuis la page Upload.';
+            document.getElementById('results-container').innerHTML = `
+                <div class="text-center py-16">
+                    <p class="text-gray-400 mb-6">Aucun résultat à afficher.</p>
+                    <a href="upload.html" class="bg-purple-700 hover:bg-purple-600 px-6 py-3 rounded-xl font-bold transition">
+                        Faire une recherche
+                    </a>
+                </div>`;
+        } else {
+            try {
+                const results = JSON.parse(rawData);
+                displayResults(results);
+            } catch(e) {
+                document.getElementById('results-container').innerHTML = `<p class="text-red-400 p-8">Erreur lors du chargement des résultats.</p>`;
+            }
+        }
+
+        function displayResults(results) {
+            if (!results || results.length === 0) {
+                document.getElementById('results-container').innerHTML = `
+                    <div class="text-center py-16">
+                        <p class="text-gray-400 mb-4">Aucun animé trouvé pour cette image.</p>
+                        <a href="upload.html" class="bg-purple-700 hover:bg-purple-600 px-6 py-3 rounded-xl font-bold transition">Réessayer</a>
+                    </div>`;
+                return;
+            }
+
+            const best = results[0];
+            const title = getTitle(best.anilist);
+            const similarity = Math.round(best.similarity * 100);
+
+            // Mise à jour du header
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-similarity').textContent = `· ${similarity}% fiabilité`;
+            document.getElementById('result-subtitle').textContent =
+                `Épisode ${best.episode || '?'} · Timecode : ${formatTime(best.from)} – ${formatTime(best.to)}`;
+
+            // Générer les cartes de résultats
+            const container = document.getElementById('results-container');
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+
+            results.slice(0, 6).forEach((result, i) => {
+                const t = getTitle(result.anilist);
+                const sim = Math.round(result.similarity * 100);
+                const simColor = getSimilarityColor(sim);
+                const cover = result.anilist?.coverImage?.large || result.anilist?.coverImage?.medium || '';
+
+                const card = document.createElement('div');
+                card.className = 'result-card rounded-2xl overflow-hidden p-4 cursor-pointer';
+                card.onclick = () => window.location.href = `détails.html?id=${result.anilist?.id || ''}&title=${encodeURIComponent(t)}`;
+
+                card.innerHTML = `
+                    <div class="relative mb-4">
+                        ${result.image
+                            ? `<video class="preview-video" src="${result.image}" autoplay muted loop playsinline onerror="this.style.display='none'"></video>`
+                            : cover
+                                ? `<img src="${cover}" class="w-full h-40 object-cover rounded-xl" alt="${t}">`
+                                : `<div class="w-full h-40 bg-white/5 rounded-xl flex items-center justify-center text-gray-600">Aperçu indisponible</div>`
+                        }
+                        <span class="absolute top-3 left-3 badge-number w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">${i + 1}</span>
+                    </div>
+                    <h3 class="font-bold text-base leading-tight mb-1">${t}</h3>
+                    ${result.anilist?.title?.native ? `<p class="text-gray-500 text-xs mb-2">${result.anilist.title.native}</p>` : ''}
+                    <p class="text-gray-400 text-xs">Épisode ${result.episode || '?'}</p>
+                    <p class="text-gray-400 text-xs italic">${formatTime(result.from)} – ${formatTime(result.to)}</p>
+                    <div class="mt-4 flex justify-between items-center text-xs">
+                        <span class="text-gray-500 flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
+                            ${formatTime(result.from)}
+                        </span>
+                        <span class="${simColor} font-bold">${sim}% Fiabilité</span>
+                    </div>
+                    <a href="détails.html?id=${result.anilist?.id || ''}&title=${encodeURIComponent(t)}"
+                        class="block w-full text-center mt-4 py-2 text-xs font-semibold text-gray-400 border-t border-white/5 hover:text-purple-400 transition">
+                        Voir les détails →
+                    </a>`;
+
+                grid.appendChild(card);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(grid);
+
+            // Détails de l'animé principal
+            if (best.anilist) {
+                displayAnimeDetails(best.anilist);
+            }
+        }
+
+        function displayAnimeDetails(anilist) {
+            const section = document.getElementById('similar-section');
+            const container = document.getElementById('anime-details');
+            section.classList.remove('hidden');
+
+            const genres = anilist.genres?.join(', ') || '—';
+            const score = anilist.meanScore ? (anilist.meanScore / 10).toFixed(1) : '—';
+            const cover = anilist.coverImage?.large || anilist.coverImage?.medium || '';
+            const title = getTitle(anilist);
+            const desc = anilist.description?.replace(/<[^>]+>/g, '').substring(0, 300) || 'Aucune description disponible.';
+
+            container.innerHTML = `
+                <div class="glass-panel rounded-2xl p-6 flex gap-5">
+                    ${cover ? `<img src="${cover}" class="w-28 h-40 object-cover rounded-xl flex-shrink-0">` : ''}
+                    <div class="flex flex-col gap-3">
+                        <h3 class="font-bold text-lg">${title}</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">${desc}${anilist.description?.length > 300 ? '...' : ''}</p>
+                        <div class="flex flex-wrap gap-2 mt-auto">
+                            ${(anilist.genres || []).map(g => `<span class="bg-purple-900/30 border border-purple-500/30 text-purple-300 px-3 py-1 rounded-full text-xs">${g}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 grid grid-cols-2 gap-4">
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Épisodes</p><p class="font-bold text-xl">${anilist.episodes || '—'}</p></div>
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Note moyenne</p><p class="font-bold text-xl">${score} <span class="text-purple-400">★</span></p></div>
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Format</p><p class="font-bold">${anilist.format || '—'}</p></div>
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Statut</p><p class="font-bold">${anilist.status || '—'}</p></div>
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Saison</p><p class="font-bold">${anilist.season || '—'} ${anilist.seasonYear || ''}</p></div>
+                    <div><p class="text-gray-500 text-xs uppercase tracking-wider mb-1">Popularité</p><p class="font-bold">#${anilist.popularity || '—'}</p></div>
+                    <div class="col-span-2 pt-2 border-t border-white/5">
+                        <a href="https://anilist.co/anime/${anilist.id}" target="_blank"
+                            class="text-xs text-purple-400 hover:underline flex items-center gap-1">
+                            Voir sur AniList
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </a>
+                    </div>
+                </div>`;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniFind - Créer un compte</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-main {
+            background: linear-gradient(rgba(0,0,0,0.78), rgba(0,0,0,0.92)),
+                        url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1600');
+            background-size: cover;
+            background-position: center;
+        }
+        .glass-panel {
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .input-field {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            border-color: #a855f7;
+            background: rgba(255,255,255,0.08);
+            outline: none;
+        }
+        .input-field.error { border-color: rgba(239,68,68,0.6); }
+        .social-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: 0.2s;
+        }
+        .social-btn:hover { background: rgba(255,255,255,0.1); }
+        .strength-bar { height: 4px; border-radius: 2px; transition: all 0.3s; }
+    </style>
+</head>
+<body class="bg-black text-white antialiased min-h-screen bg-main flex flex-col">
+
+    <nav class="flex justify-between items-center px-8 py-6 w-full">
+        <a href="index.html" class="flex items-center gap-2 text-2xl font-bold">
+            <span class="bg-purple-600 p-1 rounded-lg shadow-[0_0_15px_rgba(147,51,234,0.4)]">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 19h20L12 2z"/></svg>
+            </span>
+            <span>AniFind</span>
+        </a>
+        <button onclick="window.location.href='login.html'"
+            class="bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-2 rounded-lg flex items-center gap-2 transition text-sm">
+            Connexion
+        </button>
+    </nav>
+
+    <main class="flex-1 flex items-center justify-center px-6 py-8">
+        <div class="w-full max-w-xl">
+            <div class="mb-8 text-center md:text-left">
+                <h1 class="text-4xl font-bold mb-2">Rejoignez l'aventure</h1>
+                <p class="text-gray-400">Créez votre compte pour sauvegarder vos découvertes.</p>
+            </div>
+
+            <!-- Bannières -->
+            <div id="error-banner" style="display:none" class="bg-red-900/30 border border-red-500/40 text-red-300 px-5 py-3 rounded-xl mb-6 text-sm flex items-center gap-2">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span id="error-text"></span>
+            </div>
+            <div id="success-banner" style="display:none" class="bg-green-900/30 border border-green-500/40 text-green-300 px-5 py-3 rounded-xl mb-6 text-sm flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Compte créé ! Redirection...</span>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-8 md:p-10 shadow-2xl">
+                <div class="space-y-5">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400 mb-2">Pseudo <span class="text-red-400">*</span></label>
+                            <input type="text" id="username" placeholder="Ex: OtakuMaster"
+                                class="input-field w-full py-3.5 px-5 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-400 mb-2">Adresse e-mail <span class="text-red-400">*</span></label>
+                            <input type="email" id="email" placeholder="nom@exemple.com"
+                                class="input-field w-full py-3.5 px-5 rounded-xl">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400 mb-2">Mot de passe <span class="text-red-400">*</span></label>
+                        <div class="relative">
+                            <input type="password" id="password" placeholder="••••••••" oninput="checkStrength()"
+                                class="input-field w-full py-3.5 px-5 pr-12 rounded-xl">
+                            <button type="button" onclick="togglePassword('password')" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <!-- Force du mot de passe -->
+                        <div class="mt-2 flex gap-1">
+                            <div id="s1" class="strength-bar flex-1 bg-white/10"></div>
+                            <div id="s2" class="strength-bar flex-1 bg-white/10"></div>
+                            <div id="s3" class="strength-bar flex-1 bg-white/10"></div>
+                            <div id="s4" class="strength-bar flex-1 bg-white/10"></div>
+                        </div>
+                        <p id="strength-text" class="text-xs text-gray-600 mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-400 mb-2">Confirmer le mot de passe <span class="text-red-400">*</span></label>
+                        <input type="password" id="confirm-password" placeholder="••••••••"
+                            class="input-field w-full py-3.5 px-5 rounded-xl">
+                    </div>
+
+                    <div class="flex items-start gap-3 py-2">
+                        <input type="checkbox" id="terms" class="w-4 h-4 mt-0.5 rounded border-gray-700 bg-white/5 text-purple-600 focus:ring-purple-500 flex-shrink-0">
+                        <label for="terms" class="text-xs text-gray-400">
+                            J'accepte les <a href="#" class="text-purple-400 hover:underline">Conditions d'utilisation</a> et la <a href="#" class="text-purple-400 hover:underline">Politique de confidentialité</a>.
+                        </label>
+                    </div>
+
+                    <button type="button" onclick="handleSignup()" id="signup-btn"
+                        class="w-full bg-gradient-to-r from-purple-700 to-indigo-700 py-4 rounded-xl font-bold text-lg hover:opacity-90 transition-all shadow-lg shadow-purple-500/20">
+                        Créer mon compte
+                    </button>
+
+                    <p class="text-center text-sm text-gray-400">
+                        Déjà un compte ? <a href="login.html" class="text-purple-400 font-semibold hover:underline">Se connecter</a>
+                    </p>
+
+                    <div class="relative flex items-center justify-center">
+                        <div class="border-t border-gray-700 w-full"></div>
+                        <span class="absolute bg-black/30 backdrop-blur px-4 text-xs text-gray-500 uppercase">ou continuer avec</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <button type="button" onclick="socialSignup('Google')" class="social-btn py-3 rounded-xl flex items-center justify-center gap-3 text-sm font-medium">
+                            <img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5" alt="Google">
+                            Google
+                        </button>
+                        <button type="button" onclick="socialSignup('Discord')" class="social-btn py-3 rounded-xl flex items-center justify-center gap-3 text-sm font-medium">
+                            <img src="https://www.svgrepo.com/show/353644/discord-icon.svg" class="w-5 h-5" alt="Discord">
+                            Discord
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        if (localStorage.getItem('anifind_user')) window.location.href = 'dashbord.html';
+
+        function togglePassword(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        }
+
+        function checkStrength() {
+            const pwd = document.getElementById('password').value;
+            const bars = ['s1','s2','s3','s4'];
+            const textEl = document.getElementById('strength-text');
+            let strength = 0;
+
+            if (pwd.length >= 8) strength++;
+            if (/[A-Z]/.test(pwd)) strength++;
+            if (/[0-9]/.test(pwd)) strength++;
+            if (/[^A-Za-z0-9]/.test(pwd)) strength++;
+
+            const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-500'];
+            const labels = ['', 'Faible', 'Moyen', 'Bon', 'Fort'];
+            const textColors = ['', 'text-red-400', 'text-orange-400', 'text-yellow-400', 'text-green-400'];
+
+            bars.forEach((id, i) => {
+                const el = document.getElementById(id);
+                el.className = `strength-bar flex-1 ${i < strength ? colors[strength - 1] : 'bg-white/10'}`;
+            });
+
+            textEl.textContent = labels[strength] || '';
+            textEl.className = `text-xs mt-1 ${textColors[strength] || 'text-gray-600'}`;
+        }
+
+        function showError(msg) {
+            const banner = document.getElementById('error-banner');
+            document.getElementById('error-text').textContent = msg;
+            banner.style.display = 'flex';
+            setTimeout(() => banner.style.display = 'none', 5000);
+        }
+
+        function handleSignup() {
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm-password').value;
+            const terms = document.getElementById('terms').checked;
+            const btn = document.getElementById('signup-btn');
+
+            if (!username) { showError('Veuillez choisir un pseudo.'); return; }
+            if (username.length < 3) { showError('Le pseudo doit contenir au moins 3 caractères.'); return; }
+            if (!email || !email.includes('@')) { showError('Adresse e-mail invalide.'); return; }
+            if (!password || password.length < 6) { showError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+            if (password !== confirm) { showError('Les mots de passe ne correspondent pas.'); return; }
+            if (!terms) { showError('Veuillez accepter les conditions d\'utilisation.'); return; }
+
+            // Vérifier si l'email est déjà pris
+            const users = JSON.parse(localStorage.getItem('anifind_users') || '[]');
+            if (users.find(u => u.email === email) || email === 'demo@anifind.io') {
+                showError('Cette adresse e-mail est déjà utilisée.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Création du compte...';
+
+            setTimeout(() => {
+                // Enregistrer le nouvel utilisateur
+                const newUser = { email, username, password, joinDate: new Date().toISOString().slice(0, 7) };
+                users.push(newUser);
+                localStorage.setItem('anifind_users', JSON.stringify(users));
+
+                // Connexion auto
+                localStorage.setItem('anifind_user', JSON.stringify({
+                    email, username, joinDate: newUser.joinDate
+                }));
+
+                document.getElementById('success-banner').style.display = 'flex';
+                setTimeout(() => window.location.href = 'dashbord.html', 1200);
+            }, 800);
+        }
+
+        function socialSignup(provider) {
+            const usernames = { Google: 'OtakuGoogle', Discord: 'AnimeDiscord' };
+            localStorage.setItem('anifind_user', JSON.stringify({
+                email: `user@${provider.toLowerCase()}.com`,
+                username: usernames[provider],
+                joinDate: new Date().toISOString().slice(0, 7)
+            }));
+            document.getElementById('success-banner').style.display = 'flex';
+            setTimeout(() => window.location.href = 'dashbord.html', 1200);
+        }
+    </script>
+</body>
+</html>
